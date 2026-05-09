@@ -1,0 +1,231 @@
+syntax = "proto3";
+
+package chat;
+
+// 用户认证服务
+service AuthService {
+  // 用户登录
+  rpc Login(LoginRequest) returns (LoginResponse);
+  // 用户登出
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+  // 验证 token
+  rpc VerifyToken(VerifyTokenRequest) returns (VerifyTokenResponse);
+}
+
+// 消息服务
+service MessageService {
+  // 发送消息
+  rpc SendMessage(SendMessageRequest) returns (SendMessageResponse);
+  // 拉取聊天记录
+  rpc GetMessages(GetMessagesRequest) returns (GetMessagesResponse);
+  // 订阅消息推送
+  rpc SubscribeMessages(SubscribeRequest) returns (stream Message);
+}
+
+// 群聊服务
+service GroupService {
+  // 创建群聊
+  rpc CreateGroup(CreateGroupRequest) returns (CreateGroupResponse);
+  // 获取群列表
+  rpc GetGroups(GetGroupsRequest) returns (GetGroupsResponse);
+  // 获取群成员
+  rpc GetGroupMembers(GetGroupMembersRequest) returns (GetGroupMembersResponse);
+  // 添加群成员
+  rpc AddGroupMembers(AddGroupMembersRequest) returns (AddGroupMembersResponse);
+  // 移除群成员
+  rpc RemoveGroupMember(RemoveGroupMemberRequest) returns (RemoveGroupMemberResponse);
+  // 退出群聊
+  rpc LeaveGroup(LeaveGroupRequest) returns (LeaveGroupResponse);
+}
+
+// ============ 消息类型定义 ============
+
+// 消息类型
+enum MessageType {
+  TEXT = 0;
+  IMAGE = 1;
+  VIDEO = 2;
+  FILE = 3;
+  SYSTEM = 4;
+}
+
+// 聊天类型
+enum ChatType {
+  PRIVATE = 0;
+  GROUP = 1;
+}
+
+// 用户信息
+message User {
+  string user_id = 1;
+  string username = 2;
+  string avatar = 3;
+  int64 created_at = 4;
+  int64 last_login = 5;
+}
+
+// 消息内容
+message Message {
+  string message_id = 1;
+  string sender_id = 2;
+  string sender_name = 3;
+  string sender_avatar = 4;
+  string receiver_id = 5;  // 私聊时为目标用户 ID，群聊时为群 ID
+  ChatType chat_type = 6;
+  MessageType type = 7;
+  string content = 8;
+  int64 timestamp = 9;
+  string extra = 10;  // 额外数据，如图片 URL、文件信息等
+}
+
+// ============ 认证相关 ============
+
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  bool success = 1;
+  string token = 2;
+  User user = 3;
+  string message = 4;
+}
+
+message LogoutRequest {
+  string token = 1;
+}
+
+message LogoutResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message VerifyTokenRequest {
+  string token = 1;
+}
+
+message VerifyTokenResponse {
+  bool valid = 1;
+  User user = 2;
+}
+
+// ============ 消息相关 ============
+
+message SendMessageRequest {
+  string token = 1;
+  string receiver_id = 2;  // 私聊时为目标用户 ID，群聊时为群 ID
+  ChatType chat_type = 3;
+  MessageType type = 4;
+  string content = 5;
+  string extra = 6;
+}
+
+message SendMessageResponse {
+  bool success = 1;
+  Message message = 2;
+  string message_error = 3;
+}
+
+message GetMessagesRequest {
+  string token = 1;
+  string target_id = 2;  // 私聊时为目标用户 ID，群聊时为群 ID
+  ChatType chat_type = 3;
+  int32 limit = 4;
+  int64 last_timestamp = 5;  // 0 表示获取最新消息
+}
+
+message GetMessagesResponse {
+  bool success = 1;
+  repeated Message messages = 2;
+  string message = 3;
+}
+
+message SubscribeRequest {
+  string token = 1;
+}
+
+// ============ 群聊相关 ============
+
+message CreateGroupRequest {
+  string token = 1;
+  string group_name = 2;
+  string group_avatar = 3;
+  repeated string member_ids = 4;  // 初始成员列表
+}
+
+message CreateGroupResponse {
+  bool success = 1;
+  GroupInfo group = 2;
+  string message = 3;
+}
+
+message GroupInfo {
+  string group_id = 1;
+  string group_name = 2;
+  string group_avatar = 3;
+  string owner_id = 4;
+  repeated GroupMember members = 5;
+  int64 created_at = 6;
+}
+
+message GroupMember {
+  string user_id = 1;
+  string username = 2;
+  string avatar = 3;
+  bool is_owner = 4;
+  int64 joined_at = 5;
+}
+
+message GetGroupsRequest {
+  string token = 1;
+}
+
+message GetGroupsResponse {
+  bool success = 1;
+  repeated GroupInfo groups = 2;
+  string message = 3;
+}
+
+message GetGroupMembersRequest {
+  string token = 1;
+  string group_id = 2;
+}
+
+message GetGroupMembersResponse {
+  bool success = 1;
+  repeated GroupMember members = 2;
+  string message = 3;
+}
+
+message AddGroupMembersRequest {
+  string token = 1;
+  string group_id = 2;
+  repeated string member_ids = 3;
+}
+
+message AddGroupMembersResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message RemoveGroupMemberRequest {
+  string token = 1;
+  string group_id = 2;
+  string member_id = 3;
+}
+
+message RemoveGroupMemberResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message LeaveGroupRequest {
+  string token = 1;
+  string group_id = 2;
+}
+
+message LeaveGroupResponse {
+  bool success = 1;
+  string message = 2;
+}
